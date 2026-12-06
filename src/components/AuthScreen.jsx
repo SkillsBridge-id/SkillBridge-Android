@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import * as Linking from 'expo-linking';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
+import { hasConfirmationError, pendingSignup } from '../auth/pendingSignup';
 import { SproutLogo } from './WelcomeIllustration';
 
 /** @param {{ register?: boolean }} props */
@@ -16,6 +18,41 @@ export default function AuthScreen({ register = false }) {
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [errorText, setErrorText] = useState('');
+  const { confirmed } = useLocalSearchParams();
+  const callbackUrl = Linking.useURL();
+  const handledConfirmation = useRef(false);
+
+  // Synchronize the form with an external deep-link event, including cold starts.
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    if (register || confirmed !== '1' || !callbackUrl || handledConfirmation.current) return;
+    try {
+      if (new URL(callbackUrl).searchParams.get('confirmed') !== '1') return;
+    } catch {
+      return;
+    }
+    handledConfirmation.current = true;
+    // Consume once before awaiting so repeated links cannot repeat a password attempt.
+    const saved = pendingSignup.take();
+    if (saved) setEmail(saved.email);
+    if (hasConfirmationError(callbackUrl)) {
+      setErrorText('This confirmation link is invalid or expired. Please try signing in or request a new confirmation email.');
+      return;
+    }
+    if (!saved) {
+      setFeedback('You can now log in. Enter your email and password to continue.');
+      return;
+    }
+    setSubmitting(true);
+    setFeedback('Signing you in…');
+    signIn(saved.email, saved.password)
+      .catch(() => {
+        setFeedback('');
+        setErrorText('Automatic login was unsuccessful. Please enter your password and try again.');
+      })
+      .finally(() => setSubmitting(false));
+  }, [callbackUrl, confirmed, register, signIn]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleSubmit = async () => {
     if (submitting || !isConfigured) return;
@@ -40,7 +77,7 @@ export default function AuthScreen({ register = false }) {
       if (register) {
         const result = await signUp(trimmedEmail, password);
         if (result.needsEmailConfirmation) {
-          setFeedback('Check your email to confirm your account, then return here to log in.');
+          setFeedback('Check your email to confirm your account. The link will reopen SkillBridge and sign you in.');
           setPassword('');
           setConfirmation('');
         }

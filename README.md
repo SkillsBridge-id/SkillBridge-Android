@@ -124,6 +124,34 @@ npm run typecheck
 npx expo-doctor
 ```
 
+### Signup email confirmation
+
+In Supabase **Authentication → URL Configuration → Redirect URLs**, allow
+`skillbridge://sign-in?confirmed=1` for Android/iOS builds. Signup supplies this
+redirect explicitly; the Site URL can remain the web application's URL. If the
+redirect is not allowed, Supabase falls back to its Site URL (often localhost).
+The confirmation email template must use `{{ .ConfirmationURL }}` rather than a
+hard-coded Site URL. Send a new signup confirmation after changing configuration;
+previously sent emails keep their original redirect.
+
+For Expo Go, allow the exact development URL produced by
+`Linking.createURL('sign-in', { queryParams: { confirmed: '1' } })`, typically
+`exp://<dev-host>:8081/--/sign-in?confirmed=1`. Use a development or release build
+for stable `skillbridge://` links.
+
+The email link returns to login. The app keeps the signup email/password in
+memory for up to 15 minutes, consumes them for one automatic password sign-in,
+and clears them on sign-in/sign-out. No password is stored on disk or in a URL.
+If the process restarts, the cache expires, or automatic login fails, enter the
+credentials manually. Supabase performs email verification before redirecting;
+the app never treats the redirect flag or URL tokens as proof of authentication.
+
+Run the confirmation-cache regression tests with:
+
+```bash
+node --test tests/pendingSignup.test.mjs
+```
+
 ## Project structure
 
 ```text

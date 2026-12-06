@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import * as Linking from 'expo-linking';
+import { pendingSignup } from './pendingSignup';
 import { configureApiAuth } from '../api/client';
 import { isSupabaseConfigured, supabase } from './supabase';
 
@@ -100,6 +102,7 @@ export function AuthProvider({ children }) {
       if (error) {
         throw error;
       }
+      pendingSignup.clear();
       setSession(data.session ?? null);
     },
     [],
@@ -114,17 +117,26 @@ export function AuthProvider({ children }) {
         );
       }
       setAuthError(null);
-      const { data, error } = await supabase.auth.signUp({ email, password });
+      pendingSignup.clear();
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: Linking.createURL('sign-in', { queryParams: { confirmed: '1' } }),
+        },
+      });
       if (error) {
         throw error;
       }
       setSession(data.session ?? null);
+      if (!data.session) pendingSignup.save(email, password);
       return { needsEmailConfirmation: !data.session };
     },
     [],
   );
 
   const signOut = useCallback(async () => {
+    pendingSignup.clear();
     setAuthError(null);
     setSession(null);
     if (supabase) {

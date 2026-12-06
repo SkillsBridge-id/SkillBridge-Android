@@ -1,4 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import * as Linking from 'expo-linking';
+import { pendingSignup, readConfirmation } from './pendingSignup';
+import { clearPendingEmail, readPendingEmail, savePendingEmail } from './pendingEmail';
 import { configureApiAuth } from '../api/client';
 import { isSupabaseConfigured, supabase } from './supabase';
 
@@ -15,6 +18,7 @@ import { isSupabaseConfigured, supabase } from './supabase';
  *   authError: string | null,
  *   signIn: (email: string, password: string) => Promise<void>,
  *   signUp: (email: string, password: string) => Promise<{ needsEmailConfirmation: boolean }>,
+ *   completeEmailConfirmation: (source: { url?: string | null, params?: Record<string, string | string[] | undefined> | null }) => Promise<{ status: 'signed-in' | 'needs-password' | 'invalid', email?: string }>,
  *   signOut: () => Promise<void>,
  *   clearAuthError: () => void,
  * }} AuthContextValue
@@ -100,6 +104,8 @@ export function AuthProvider({ children }) {
       if (error) {
         throw error;
       }
+      pendingSignup.clear();
+      await clearPendingEmail();
       setSession(data.session ?? null);
     },
     [],
@@ -114,17 +120,91 @@ export function AuthProvider({ children }) {
         );
       }
       setAuthError(null);
-      const { data, error } = await supabase.auth.signUp({ email, password });
+      pendingSignup.clear();
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: Linking.createURL('sign-in', { queryParams: { confirmed: '1' } }),
+        },
+      });
       if (error) {
         throw error;
       }
       setSession(data.session ?? null);
+      if (!data.session) {
+        pendingSignup.save(email, password);
+        await savePendingEmail(email);
+      }
       return { needsEmailConfirmation: !data.session };
     },
     [],
   );
 
+  /**
+   * Completes a confirmation deep link. Supabase puts the new session tokens in
+   * the URL fragment, so the account can be signed in without the password.
+   * Older links (and the in-app cached signup) fall back to a password sign-in.
+   * @param {{ url?: string | null, params?: Record<string, string | string[] | undefined> | null }} source
+   */
+  const completeEmailConfirmation = useCallback(
+    /** @param {{ url?: string | null, params?: Record<string, string | string[] | undefined> | null }} source */
+    async (source) => {
+      if (!supabase) {
+        throw new Error(
+          'Supabase Auth is not configured. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.',
+        );
+      }
+      setAuthError(null);
+      const confirmation = readConfirmation(source);
+      if (confirmation.hasError) {
+        return { status: /** @type {const} */ ('invalid') };
+      }
+
+      if (confirmation.code) {
+        const { data, error } = await supabase.auth.exchangeCodeForSession(confirmation.code);
+        if (error) {
+          return { status: /** @type {const} */ ('invalid') };
+        }
+        pendingSignup.clear();
+        await clearPendingEmail();
+        setSession(data.session ?? null);
+        return { status: /** @type {const} */ ('signed-in') };
+      }
+
+      if (confirmation.accessToken && confirmation.refreshToken) {
+        const { data, error } = await supabase.auth.setSession({
+          access_token: confirmation.accessToken,
+          refresh_token: confirmation.refreshToken,
+        });
+        if (error) {
+          return { status: /** @type {const} */ ('invalid') };
+        }
+        pendingSignup.clear();
+        await clearPendingEmail();
+        setSession(data.session ?? null);
+        return { status: /** @type {const} */ ('signed-in') };
+      }
+
+      // Consume once before awaiting so repeated links cannot repeat an attempt.
+      const saved = pendingSignup.take();
+      if (saved) {
+        try {
+          await signIn(saved.email, saved.password);
+          return { status: /** @type {const} */ ('signed-in') };
+        } catch {
+          return { status: /** @type {const} */ ('needs-password'), email: saved.email };
+        }
+      }
+
+      return { status: /** @type {const} */ ('needs-password'), email: (await readPendingEmail()) ?? undefined };
+    },
+    [signIn],
+  );
+
   const signOut = useCallback(async () => {
+    pendingSignup.clear();
+    await clearPendingEmail();
     setAuthError(null);
     setSession(null);
     if (supabase) {
@@ -140,6 +220,7 @@ export function AuthProvider({ children }) {
     () => ({
       authError,
       clearAuthError,
+      completeEmailConfirmation,
       isAuthenticated: Boolean(session?.access_token),
       isConfigured: isSupabaseConfigured,
       isLoading,
@@ -149,7 +230,7 @@ export function AuthProvider({ children }) {
       signUp,
       user: session?.user ?? null,
     }),
-    [authError, clearAuthError, isLoading, session, signIn, signOut, signUp],
+    [authError, clearAuthError, completeEmailConfirmation, isLoading, session, signIn, signOut, signUp],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

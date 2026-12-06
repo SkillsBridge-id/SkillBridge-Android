@@ -2,401 +2,138 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { skillBridgeApi } from '../../api/skillbridge';
 import { useAuth } from '../../auth/AuthContext';
 import ApiStateBanner from '../../components/ApiStateBanner';
+import { ChallengeArtwork, CourseArtwork, HomeMascot } from '../../components/HomeArtwork';
+import ProgressBar from '../../components/ProgressBar';
 import { useApiResource } from '../../hooks/useApiResource';
-
-const mascotImageUrl = 'https://placehold.co/600x600.png';
 
 export default function HomeScreen() {
   const { isAuthenticated } = useAuth();
-
-  const {
-    data: profile,
-    error: profileError,
-    refresh: refreshProfile,
-  } = useApiResource(skillBridgeApi.getProfile, { enabled: isAuthenticated });
-
-  const {
-    data: dashboard,
-    error: dashboardError,
-    refresh: refreshDashboard,
-  } = useApiResource(skillBridgeApi.getDashboard, { enabled: isAuthenticated });
-
-  const {
-    data: recommendations,
-    error: recommendationsError,
-    refresh: refreshRecommendations,
-  } = useApiResource(skillBridgeApi.getRecommendations, { enabled: isAuthenticated });
-
-  const {
-    data: achievements,
-    error: achievementsError,
-    refresh: refreshAchievements,
-  } = useApiResource(skillBridgeApi.getAchievements, { enabled: isAuthenticated });
-
+  const profileResource = useApiResource(skillBridgeApi.getProfile, { enabled: isAuthenticated });
+  const dashboardResource = useApiResource(skillBridgeApi.getDashboard, { enabled: isAuthenticated });
+  const recommendationsResource = useApiResource(skillBridgeApi.getRecommendations, { enabled: isAuthenticated });
+  const policyResource = useApiResource(skillBridgeApi.getProgressionPolicy, { enabled: isAuthenticated });
+  const profile = profileResource.data;
+  const dashboard = dashboardResource.data;
   const progression = dashboard?.progression;
   const dailyGoal = progression?.dailyGoal;
-  const targetXp = dailyGoal?.targetXp ?? 0;
+  const recommendation = recommendationsResource.data?.recommendations[0];
+  const totalXp = progression?.totalXp ?? 0;
+  const thresholds = policyResource.data?.levelThresholds ?? [];
+  const nextThreshold = thresholds.find((threshold) => threshold > totalXp);
+  const previousThreshold = [...thresholds].reverse().find((threshold) => threshold <= totalXp) ?? 0;
+  const atMaxLevel = thresholds.length > 0 && nextThreshold === undefined;
   const earnedXp = dailyGoal?.earnedXp ?? 0;
-  const dailyPercent = targetXp > 0 ? Math.min(100, Math.round((earnedXp / targetXp) * 100)) : 0;
-  const unlockedCount = (achievements ?? []).filter((item) => item.unlocked).length;
-  const topRecommendation = recommendations?.recommendations[0] ?? null;
-
-  const handleRetry = () => {
-    refreshProfile();
-    refreshDashboard();
-    refreshRecommendations();
-    refreshAchievements();
-  };
+  const targetXp = dailyGoal?.targetXp ?? 0;
+  const resources = [profileResource, dashboardResource, recommendationsResource, policyResource];
+  const refreshing = resources.some((resource) => resource.loading);
+  const error = resources.find((resource) => resource.error)?.error;
+  const refresh = () => resources.forEach((resource) => resource.refresh());
 
   return (
-    <SafeAreaView edges={['top']} style={styles.screen}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <StatusBar style="dark" />
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="#0BA875" colors={['#0BA875']} />}
       >
         <View style={styles.header}>
-          <View>
+          <View style={styles.headerCopy}>
             <Text style={styles.greeting}>Hi, {profile?.displayName || 'Learner'}!</Text>
-            <Text style={styles.tagline}>
-              {progression?.policyStatus === 'provisional'
-                ? 'Progression policy is provisional'
-                : 'Keep going to level up!'}
-            </Text>
+            <Text style={styles.tagline}>Keep going to level up!</Text>
           </View>
-          <Pressable
-            accessibilityLabel="Learning History"
-            onPress={() => router.push('/history')}
-            style={styles.iconButton}
-          >
-            <Ionicons color="#16303A" name="notifications-outline" size={23} />
-            {dashboard?.summary.totalSubmissions ? <View style={styles.notificationDot} /> : null}
+          <Pressable accessibilityRole="button" accessibilityLabel="Learning history" onPress={() => router.push('/history')} style={styles.iconButton}>
+            <Ionicons color="#183A43" name="notifications-outline" size={28} />
           </Pressable>
         </View>
 
-        <ApiStateBanner
-          error={profileError ?? dashboardError ?? recommendationsError ?? achievementsError}
-          isAuthenticated={isAuthenticated}
-          onRetry={handleRetry}
-        />
+        <ApiStateBanner error={error} isAuthenticated={isAuthenticated} onRetry={refresh} />
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/progress')}
-          style={styles.cardShadow}
-        >
-          <LinearGradient
-            colors={['#EBF8F8', '#EBF8F8', '#DAF4E6', '#DAF4E6']}
-            end={{ x: 0.5, y: 1 }}
-            locations={[0, 0.47, 0.84, 1]}
-            start={{ x: 0.5, y: 0 }}
-            style={styles.levelCard}
-          >
-            <Text style={styles.levelLabel}>Level {progression?.level ?? 1}</Text>
-            <Text style={styles.levelProgress}>
-              {progression?.totalXp ?? 0} XP · {earnedXp} / {targetXp} today
-            </Text>
-            <View style={styles.progressTrack}>
-              <View style={[styles.progressFill, { width: `${dailyPercent}%` }]} />
+        <Pressable accessibilityRole="button" accessibilityLabel="View your level and progress" onPress={() => router.push('/progress')} style={({ pressed }) => [styles.cardShadow, pressed && styles.pressed]}>
+          <LinearGradient colors={['#EAF7F9', '#E2F6EC']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.levelCard}>
+            <View style={styles.levelCopy}>
+              <Text style={styles.levelLabel}>Level {progression?.level ?? '—'}</Text>
+              <Text style={styles.levelProgress}>
+                {!progression ? 'Loading progress…' : nextThreshold !== undefined
+                  ? `${totalXp.toLocaleString()} / ${nextThreshold.toLocaleString()} XP`
+                  : `${totalXp.toLocaleString()} XP${atMaxLevel ? ' · Max level' : ''}`}
+              </Text>
+              <ProgressBar label="Progress toward next level" value={atMaxLevel ? 1 : totalXp - previousThreshold} maximum={atMaxLevel ? 1 : (nextThreshold ?? previousThreshold) - previousThreshold} />
             </View>
-            <Image
-              accessibilityLabel="SkillBridge mascot"
-              resizeMode="cover"
-              source={{ uri: profile?.avatarUrl || mascotImageUrl }}
-              style={styles.mascot}
-            />
+            <View style={styles.mascot} pointerEvents="none"><HomeMascot /></View>
           </LinearGradient>
         </Pressable>
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/progress')}
-          style={({ pressed }) => [styles.actionCard, pressed && styles.pressed]}
-        >
-          <View style={styles.challengeIcon}>
-            <Ionicons color="#F0A41B" name="calendar" size={25} />
-          </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="View daily challenge" onPress={() => router.push('/progress')} style={({ pressed }) => [styles.actionCard, pressed && styles.pressed]}>
+          <View style={styles.challengeIcon}><ChallengeArtwork /></View>
           <View style={styles.actionBody}>
-            <Text style={styles.actionTitle}>Daily Goal</Text>
+            <Text style={styles.actionTitle}>Daily Challenge</Text>
             <Text style={styles.actionSubtitle}>
-              {dailyGoal?.completed
-                ? 'Daily goal completed!'
-                : `${dailyGoal?.remainingXp ?? 0} XP remaining today`}
+              {!dailyGoal ? 'Your daily learning goal' : dailyGoal.completed ? 'Daily goal completed!' : `Earn ${targetXp.toLocaleString()} XP today!`}
             </Text>
             <View style={styles.miniProgressRow}>
-              <View style={styles.miniTrack}>
-                <View style={[styles.miniFill, { width: `${dailyPercent}%` }]} />
-              </View>
-              <Text style={styles.miniCount}>{dailyPercent}%</Text>
+              <View style={styles.miniTrack}><ProgressBar label="Daily XP goal" value={earnedXp} maximum={targetXp} muted /></View>
+              <Text style={styles.miniCount}>{dailyGoal ? `${earnedXp} / ${targetXp}` : '—'}</Text>
             </View>
           </View>
-          <Ionicons color="#6E7B80" name="chevron-forward" size={20} />
+          <Ionicons color="#29414A" name="chevron-forward" size={23} />
         </Pressable>
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Continue Learning</Text>
-          <Pressable onPress={() => router.push('/journey')}>
-            <Text style={styles.sectionLink}>View journey</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.learningCard}>
-          <View style={styles.courseArtwork}>
-            <Ionicons color="#16B276" name="stats-chart" size={34} />
-          </View>
+        <Text style={styles.sectionTitle}>Continue Learning</Text>
+        <LinearGradient colors={['#EAF7F9', '#E6F6EF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.learningCard}>
+          <View style={styles.courseArtwork}><CourseArtwork /></View>
           <View style={styles.courseBody}>
-            <Text numberOfLines={2} style={styles.courseTitle}>
-              {topRecommendation?.title ?? 'Explore Missions'}
+            <Text style={styles.courseTitle}>{recommendation?.title ?? 'Explore your next mission'}</Text>
+            <Text style={styles.courseMeta} numberOfLines={2}>
+              {recommendation ? recommendation.reason : 'Build your skills, one step at a time.'}
             </Text>
-            <Text numberOfLines={2} style={styles.courseMeta}>
-              {topRecommendation?.reason ??
-                `${dashboard?.summary.completedMissions ?? 0} completed · ${dashboard?.summary.publishedMissionsAvailable ?? 0} available`}
-            </Text>
-            <Pressable
-              onPress={() =>
-                router.push(
-                  topRecommendation ? `/mission/${topRecommendation.missionId}` : '/explore',
-                )
-              }
-              style={styles.continueButton}
-            >
-              <Text style={styles.continueLabel}>
-                {topRecommendation ? 'Open Mission' : 'Browse'}
-              </Text>
-              <Ionicons color="#FFFFFF" name="arrow-forward" size={16} />
+            <Pressable accessibilityRole="button" accessibilityLabel={recommendation ? `Continue ${recommendation.title}` : 'Explore missions'} onPress={() => router.push(recommendation ? `/mission/${recommendation.missionId}` : '/explore')} style={({ pressed }) => [styles.continueButton, pressed && styles.pressed]}>
+              <LinearGradient colors={['#16BC87', '#00A773']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.continueGradient}>
+                <Text style={styles.continueLabel}>{recommendation ? 'Continue' : 'Explore'}</Text>
+              </LinearGradient>
             </Pressable>
           </View>
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/rewards')}
-          style={({ pressed }) => [styles.rewardsCard, pressed && styles.pressed]}
-        >
-          <View style={styles.rewardBadge}>
-            <Ionicons color="#E9A10D" name="trophy" size={25} />
-          </View>
-          <View style={styles.actionBody}>
-            <Text style={styles.actionTitle}>Your Rewards</Text>
-            <Text style={styles.actionSubtitle}>
-              {unlockedCount} unlocked · {progression?.currentStreak ?? 0}-day streak
-            </Text>
-          </View>
-          <Ionicons color="#6E7B80" name="chevron-forward" size={20} />
-        </Pressable>
+        </LinearGradient>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    backgroundColor: '#F7FAF8',
-    flex: 1,
-  },
-  content: {
-    paddingBottom: 28,
-    paddingHorizontal: 22,
-    paddingTop: 18,
-  },
-  header: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 22,
-  },
-  greeting: {
-    color: '#12212C',
-    fontFamily: 'sans-serif',
-    fontSize: 27,
-    fontWeight: '800',
-  },
-  tagline: {
-    color: '#637178',
-    fontFamily: 'sans-serif',
-    fontSize: 14,
-    marginTop: 5,
-  },
-  iconButton: {
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E6EFEC',
-    borderRadius: 18,
-    borderWidth: 1,
-    height: 42,
-    justifyContent: 'center',
-    position: 'relative',
-    width: 42,
-  },
-  notificationDot: {
-    backgroundColor: '#16B276',
-    borderColor: '#FFFFFF',
-    borderRadius: 4,
-    borderWidth: 1,
-    height: 7,
-    position: 'absolute',
-    right: 8,
-    top: 7,
-    width: 7,
-  },
-  cardShadow: {
-    borderRadius: 24,
-    elevation: 2,
-    height: 158,
-    marginBottom: 18,
-    shadowColor: '#12202C',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-  },
-  levelCard: {
-    borderRadius: 24,
-    flex: 1,
-    overflow: 'hidden',
-    paddingHorizontal: 20,
-    paddingTop: 20,
-  },
-  levelLabel: {
-    color: '#2B3D44',
-    fontFamily: 'sans-serif',
-    fontSize: 27,
-    fontWeight: '800',
-  },
-  levelProgress: {
-    color: '#2B3D44',
-    fontFamily: 'sans-serif',
-    fontSize: 14,
-    fontWeight: '700',
-    marginTop: 6,
-  },
-  progressTrack: {
-    backgroundColor: '#C9EBE3',
-    borderRadius: 6,
-    height: 11,
-    marginTop: 16,
-    overflow: 'hidden',
-    width: 190,
-  },
-  progressFill: {
-    backgroundColor: '#16B276',
-    borderRadius: 6,
-    height: '100%',
-  },
-  mascot: {
-    bottom: -7,
-    height: 145,
-    position: 'absolute',
-    right: -7,
-    width: 145,
-  },
-  actionCard: {
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E7EFEC',
-    borderRadius: 18,
-    borderWidth: 1,
-    elevation: 1,
-    flexDirection: 'row',
-    marginBottom: 24,
-    padding: 15,
-    shadowColor: '#173C35',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 5,
-  },
-  challengeIcon: {
-    alignItems: 'center',
-    backgroundColor: '#FFF3CF',
-    borderRadius: 13,
-    height: 48,
-    justifyContent: 'center',
-    marginRight: 13,
-    width: 48,
-  },
+  screen: { backgroundColor: '#F8FBFA', flex: 1 },
+  content: { paddingHorizontal: 24, paddingTop: 20, paddingBottom: 24, width: '100%', maxWidth: 600, alignSelf: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, gap: 8 },
+  headerCopy: { flex: 1 },
+  greeting: { color: '#173841', fontFamily: 'InterBold', fontSize: 27, letterSpacing: -0.9 },
+  tagline: { color: '#647780', fontSize: 14, marginTop: 5 },
+  iconButton: { alignItems: 'center', justifyContent: 'center', width: 44, height: 44 },
+  cardShadow: { borderRadius: 26, marginBottom: 16, backgroundColor: '#E9F7F2', shadowColor: '#358C78', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 12, elevation: 2 },
+  levelCard: { borderRadius: 26, minHeight: 140, overflow: 'hidden', paddingHorizontal: 19, paddingVertical: 23, justifyContent: 'center' },
+  levelCopy: { width: '60%', zIndex: 1 },
+  levelLabel: { color: '#233D46', fontFamily: 'InterBold', fontSize: 23, letterSpacing: -0.7 },
+  levelProgress: { color: '#304C54', fontSize: 15, fontWeight: '600', marginTop: 7, marginBottom: 14 },
+  mascot: { position: 'absolute', right: -5, bottom: -5, width: '39%', height: 142 },
+  actionCard: { backgroundColor: '#FFFFFF', borderRadius: 22, flexDirection: 'row', alignItems: 'center', paddingVertical: 15, paddingHorizontal: 12, gap: 10, marginBottom: 23, shadowColor: '#375E5A', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 10, elevation: 2 },
+  challengeIcon: { width: 54, height: 61, backgroundColor: '#FFFCED', borderRadius: 13 },
   actionBody: { flex: 1 },
-  actionTitle: { color: '#1B2E35', fontSize: 15, fontWeight: '800' },
-  actionSubtitle: { color: '#6A7A80', fontSize: 12, marginTop: 3 },
-  miniProgressRow: { alignItems: 'center', flexDirection: 'row', gap: 10, marginTop: 8 },
-  miniTrack: {
-    backgroundColor: '#E5EFEA',
-    borderRadius: 4,
-    flex: 1,
-    height: 7,
-    overflow: 'hidden',
-  },
-  miniFill: { backgroundColor: '#16B276', borderRadius: 4, height: '100%' },
-  miniCount: { color: '#5E7076', fontSize: 11, fontWeight: '700' },
-  sectionHeader: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  sectionTitle: { color: '#182A31', fontSize: 18, fontWeight: '800' },
-  sectionLink: { color: '#16A873', fontSize: 13, fontWeight: '700' },
-  learningCard: {
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E7EFEC',
-    borderRadius: 20,
-    borderWidth: 1,
-    flexDirection: 'row',
-    marginBottom: 18,
-    padding: 16,
-  },
-  courseArtwork: {
-    alignItems: 'center',
-    backgroundColor: '#E7F7F0',
-    borderRadius: 16,
-    height: 72,
-    justifyContent: 'center',
-    marginRight: 14,
-    width: 72,
-  },
+  actionTitle: { fontFamily: 'InterBold', color: '#233840', fontSize: 17, letterSpacing: -0.5 },
+  actionSubtitle: { color: '#748088', fontSize: 12, marginTop: 4 },
+  miniProgressRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12, gap: 10 },
+  miniTrack: { flex: 1 },
+  miniCount: { fontSize: 12, color: '#536A75', fontWeight: '700' },
+  sectionTitle: { fontFamily: 'InterBold', fontSize: 19, color: '#203740', marginBottom: 14, letterSpacing: -0.6 },
+  learningCard: { borderRadius: 25, padding: 17, flexDirection: 'row', alignItems: 'flex-start', gap: 16, minHeight: 163 },
+  courseArtwork: { width: 78, height: 78 },
   courseBody: { flex: 1 },
-  courseTitle: { color: '#1B2E35', fontSize: 15, fontWeight: '800' },
-  courseMeta: { color: '#6A7A80', fontSize: 12, marginTop: 4 },
-  continueButton: {
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    backgroundColor: '#16B276',
-    borderRadius: 14,
-    flexDirection: 'row',
-    gap: 6,
-    marginTop: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  continueLabel: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
-  rewardsCard: {
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E7EFEC',
-    borderRadius: 18,
-    borderWidth: 1,
-    flexDirection: 'row',
-    padding: 15,
-  },
-  rewardBadge: {
-    alignItems: 'center',
-    backgroundColor: '#FFF3CF',
-    borderRadius: 13,
-    height: 48,
-    justifyContent: 'center',
-    marginRight: 13,
-    width: 48,
-  },
+  courseTitle: { color: '#203D47', fontSize: 17, fontWeight: '600', lineHeight: 23 },
+  courseMeta: { color: '#628D89', fontSize: 14, lineHeight: 20, marginTop: 4 },
+  continueButton: { borderRadius: 99, overflow: 'hidden', marginTop: 13 },
+  continueGradient: { alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingHorizontal: 12, paddingVertical: 9 },
+  continueLabel: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
   pressed: { opacity: 0.75 },
 });

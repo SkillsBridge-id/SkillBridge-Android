@@ -1,5 +1,6 @@
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { router, Stack, usePathname } from 'expo-router';
+import { useEffect } from 'react';
 import { ActivityIndicator, SafeAreaView, StyleSheet, Text, View, Button } from 'react-native';
 import { AuthProvider, useAuth } from '../auth/AuthContext';
 
@@ -21,25 +22,33 @@ export default function RootLayout() {
   );
 }
 
+const GUEST_ROUTES = new Set(['/', '/sign-in', '/register']);
+
 function AuthenticatedNavigator() {
   const { isAuthenticated, isLoading } = useAuth();
+  const pathname = usePathname();
+  const onGuestRoute = GUEST_ROUTES.has(pathname);
 
-  if (isLoading) {
-    return (
-      <View style={styles.content}>
-        <ActivityIndicator color="#15AD76" accessibilityLabel="Loading your session" />
-      </View>
-    );
-  }
+  // All screens stay registered and auth only decides where we land. Toggling
+  // Stack.Protected changes the route set after mount, which surfaces a
+  // "ROUTE_NAMES_CHANGED ... was not handled by any navigator" warning.
+  useEffect(() => {
+    if (isLoading) return;
+    if (isAuthenticated && onGuestRoute) {
+      router.replace('/home');
+    } else if (!isAuthenticated && !onGuestRoute) {
+      router.replace('/sign-in');
+    }
+  }, [isAuthenticated, isLoading, onGuestRoute]);
+
+  const waiting = isLoading || (isAuthenticated ? onGuestRoute : !onGuestRoute);
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={!isAuthenticated}>
+    <View style={styles.flex}>
+      <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="register" />
-      </Stack.Protected>
-      <Stack.Protected guard={isAuthenticated}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="history" />
         <Stack.Screen name="journey" />
@@ -49,8 +58,13 @@ function AuthenticatedNavigator() {
         <Stack.Screen name="rewards" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="submission/[id]" />
-      </Stack.Protected>
-    </Stack>
+      </Stack>
+      {waiting ? (
+        <View style={styles.loadingOverlay}>
+          <ActivityIndicator color="#15AD76" accessibilityLabel="Loading your session" />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -73,6 +87,17 @@ const styles = StyleSheet.create({
   container: {
     backgroundColor: '#F7F8F4',
     flex: 1,
+  },
+  flex: { flex: 1 },
+  loadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    backgroundColor: '#F7F8F4',
+    justifyContent: 'center',
   },
   content: {
     alignItems: 'center',

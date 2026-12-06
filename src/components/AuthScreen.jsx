@@ -1,21 +1,66 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import * as Linking from 'expo-linking';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
+import { describeAuthError } from '../auth/errors';
+import { readConfirmation } from '../auth/pendingSignup';
 import { SproutLogo } from './WelcomeIllustration';
 
 /** @param {{ register?: boolean }} props */
 export default function AuthScreen({ register = false }) {
-  const { authError, clearAuthError, isConfigured, signIn, signUp } = useAuth();
+  const { authError, clearAuthError, completeEmailConfirmation, isConfigured, signIn, signUp } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [errorText, setErrorText] = useState('');
+  const params = useLocalSearchParams();
+  const { access_token: accessToken, code, confirmed, refresh_token: refreshToken } = params;
+  const callbackUrl = Linking.useURL();
+  const handledConfirmation = useRef(false);
+
+  // Synchronize the form with an external deep-link event, including cold starts.
+  // Expo Go does not expose the launch URL, so the router params are also read.
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    if (register || handledConfirmation.current) return;
+    const source = {
+      url: callbackUrl,
+      params: { access_token: accessToken, code, confirmed, refresh_token: refreshToken },
+    };
+    if (!readConfirmation(source).isConfirmation) return;
+    handledConfirmation.current = true;
+    setSubmitting(true);
+    setFeedback('Confirming your email…');
+    completeEmailConfirmation(source)
+      .then((result) => {
+        if (result.status === 'signed-in') {
+          // The root navigator opens the app once the session is available.
+          return;
+        }
+        setSubmitting(false);
+        if (result.status === 'invalid') {
+          setFeedback('');
+          setErrorText(
+            'This confirmation link is invalid or expired. Please try signing in or request a new confirmation email.',
+          );
+          return;
+        }
+        if (result.email) setEmail(result.email);
+        setFeedback('Your email is confirmed. Enter your password to finish signing in.');
+      })
+      .catch(() => {
+        setSubmitting(false);
+        setFeedback('');
+        setErrorText('We could not confirm your email. Please try signing in.');
+      });
+  }, [accessToken, callbackUrl, code, completeEmailConfirmation, confirmed, refreshToken, register]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleSubmit = async () => {
     if (submitting || !isConfigured) return;
@@ -40,7 +85,7 @@ export default function AuthScreen({ register = false }) {
       if (register) {
         const result = await signUp(trimmedEmail, password);
         if (result.needsEmailConfirmation) {
-          setFeedback('Check your email to confirm your account, then return here to log in.');
+          setFeedback('Check your email to confirm your account. The link will reopen SkillBridge and sign you in.');
           setPassword('');
           setConfirmation('');
         }
@@ -49,7 +94,7 @@ export default function AuthScreen({ register = false }) {
       }
       // The root navigator opens the app only after a session is available.
     } catch (error) {
-      setErrorText(error instanceof Error ? error.message : 'Unable to sign in. Please try again.');
+      setErrorText(describeAuthError(error));
     } finally {
       setSubmitting(false);
     }

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const icons = {
   home: ['home', 'home-outline'],
   explore: ['search', 'search-outline'],
-  practice: ['school', 'school-outline'],
+  practice: ['cube', 'cube-outline'],
   profile: ['person', 'person-outline'],
 };
 
@@ -35,16 +35,15 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: '#15AD76',
-        tabBarInactiveTintColor: '#7B898E',
+        tabBarInactiveTintColor: '#94A1AA',
         tabBarLabelStyle: {
           fontFamily: 'sans-serif',
-          fontSize: 12,
+          fontSize: 13,
           fontWeight: '600',
         },
         tabBarStyle: {
           backgroundColor: '#FFFFFF',
-          borderTopColor: '#E4ECEA',
-          borderTopWidth: 1,
+          borderTopWidth: 0,
           elevation: 10,
           height: 62 + bottomInset,
           paddingBottom: bottomInset,

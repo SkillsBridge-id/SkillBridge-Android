@@ -5,6 +5,7 @@ import { AuthProvider } from '../auth/AuthContext';
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
+    InterBold: require('../../assets/fonts/Inter-Bold.ttf'),
     MarlinSoftBasic: require('../../assets/fonts/FontMesa - MarlinSoftBasic-Regular.otf'),
     MarlinSoftBasicBlack: require('../../assets/fonts/FontMesa - MarlinSoftBasic-Black.otf'),
   });

@@ -78,9 +78,9 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.ink,
-    fontFamily: 'MarlinSoftBasicBlack',
+    fontFamily: 'InterBold',
     fontSize: 46,
-    letterSpacing: -0.6,
+    letterSpacing: -1.5,
     textAlign: 'center',
   },
   subtitle: {

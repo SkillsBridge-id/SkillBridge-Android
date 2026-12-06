@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   chipText: {
     color: '#52636A',
     fontFamily: 'sans-serif',
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
   },
   chipTextActive: {

@@ -1,6 +1,9 @@
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import WelcomeIllustration, { SproutLogo } from '../components/WelcomeIllustration';
 
 const colors = {
   background: '#F7F8F4',
@@ -12,16 +15,21 @@ const colors = {
 
 export default function LandingScreen() {
   const handleGetStarted = () => {
-    router.replace('/home');
+    router.push('/sign-in');
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="dark" />
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
+          <SproutLogo />
           <Text style={styles.title}>SkillBridge</Text>
           <Text style={styles.subtitle}>Learn. Practice. Build. Transcend.</Text>
+        </View>
+
+        <View style={styles.illustration} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <WelcomeIllustration />
         </View>
 
         <Pressable
@@ -38,7 +46,7 @@ export default function LandingScreen() {
             </View>
           </View>
         </Pressable>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -49,22 +57,30 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    flex: 1,
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingBottom: 64,
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingTop: 36,
+    paddingBottom: 24,
   },
   hero: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+  },
+  illustration: {
+    width: '100%',
+    maxWidth: 460,
+    aspectRatio: 360 / 310,
   },
   title: {
     color: colors.ink,
-    fontFamily: 'MarlinSoftBasicBlack',
+    fontFamily: 'InterBold',
     fontSize: 46,
-    letterSpacing: -0.6,
+    letterSpacing: -1.5,
     textAlign: 'center',
   },
   subtitle: {
@@ -81,8 +97,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.green,
     borderRadius: 999,
     justifyContent: 'center',
-    minHeight: 68,
+    minHeight: 58,
     width: '78%',
+    maxWidth: 360,
   },
   buttonPressed: {
     backgroundColor: colors.greenPressed,

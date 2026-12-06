@@ -1,7 +1,7 @@
 name: PR Size
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
   push:
     branches: [main]
@@ -70,7 +70,7 @@ jobs:
   sync-label-definitions:
     name: Sync PR size label definitions
     needs: prepare-config
-    if: github.event_name != 'pull_request_target'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -128,16 +128,16 @@ jobs:
   label:
     name: Label PR size
     needs: prepare-config
-    if: github.event_name == 'pull_request_target'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       issues: read
       pull-requests: write
     steps:
-      # This pull_request_target job may fetch untrusted PR commits only as passive
-      # git data. Do not add dependency installs, build/test scripts, or cache
-      # actions here; use pull_request plus workflow_run for that pattern instead.
+      # This job reads the pull request only as passive git data and through the
+      # API; it never installs dependencies or runs repository scripts. Fork pull
+      # requests get a read-only token, so label writes are skipped for them.
       - name: Checkout base repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -154,6 +154,9 @@ jobs:
             const issueNumber = context.payload.pull_request.number;
             const baseSha = context.payload.pull_request.base.sha;
             const headSha = context.payload.pull_request.head.sha;
+            const isFork =
+              context.payload.pull_request.head.repo.full_name !==
+              `${context.repo.owner}/${context.repo.repo}`;
             const headTrackingRef = `refs/remotes/pr-size/${issueNumber}`;
             const managedLabels = JSON.parse(process.env.PR_SIZE_LABELS_JSON ?? "[]");
             const managedLabelNames = new Set(managedLabels.map((label) => label.name));
@@ -245,6 +248,26 @@ jobs:
             const changedLines = nonTestChangedLines === 0 ? testChangedLines : nonTestChangedLines;
             const nextLabelName = resolveSizeLabel(changedLines);
 
+            const classification =
+              nonTestChangedLines === 0
+                ? testChangedLines > 0
+                  ? "test-only PR"
+                  : "no line changes"
+                : testChangedLines > 0
+                  ? "test lines excluded"
+                  : "all non-test changes";
+
+            core.info(
+              `PR #${issueNumber}: ${nonTestChangedLines} non-test lines, ${testChangedLines} test lines, ${changedLines} effective lines -> ${nextLabelName} (${classification})`,
+            );
+
+            if (isFork) {
+              core.notice(
+                `Skipping label writes for fork pull request #${issueNumber}: the pull request token is read-only.`,
+              );
+              return;
+            }
+
             const { data: currentLabels } = await github.rest.issues.listLabelsOnIssue({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -279,16 +302,3 @@ jobs:
                 labels: [nextLabelName],
               });
             }
-
-            const classification =
-              nonTestChangedLines === 0
-                ? testChangedLines > 0
-                  ? "test-only PR"
-                  : "no line changes"
-                : testChangedLines > 0
-                  ? "test lines excluded"
-                  : "all non-test changes";
-
-            core.info(
-              `PR #${issueNumber}: ${nonTestChangedLines} non-test lines, ${testChangedLines} test lines, ${changedLines} effective lines -> ${nextLabelName} (${classification})`,
-            );

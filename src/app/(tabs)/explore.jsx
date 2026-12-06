@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { skillBridgeApi } from '../../api/skillbridge';
 import { useAuth } from '../../auth/AuthContext';
+import ExploreArtwork from '../../components/ExploreArtwork';
 import { useApiResource } from '../../hooks/useApiResource';
 
 const statuses = ['All', 'Recommended', 'Published'];
@@ -59,17 +60,20 @@ export default function ExploreScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.title}>Explore</Text>
-        <Text style={styles.subtitle}>
-          Browse SkillBridge missions and submit your work.
-        </Text>
+        <View style={styles.header}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.canGoBack() ? router.back() : router.replace('/home')} style={styles.backButton}>
+            <Ionicons color="#203D46" name="arrow-back" size={25} />
+          </Pressable>
+          <Text style={styles.title}>Explore</Text>
+          <View style={styles.backButton} />
+        </View>
 
         <View style={styles.searchBox}>
           <Ionicons color="#63747A" name="search" size={20} />
           <TextInput
             accessibilityLabel="Search missions"
             onChangeText={setQuery}
-            placeholder="Search missions..."
+            placeholder="Search skills..."
             placeholderTextColor="#91A09F"
             style={styles.searchInput}
             value={query}
@@ -92,6 +96,8 @@ export default function ExploreScreen() {
             return (
               <Pressable
                 key={filter}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isActive }}
                 onPress={() => setActiveFilter(filter)}
                 style={[styles.chip, isActive && styles.chipActive]}
               >
@@ -102,11 +108,6 @@ export default function ExploreScreen() {
             );
           })}
         </ScrollView>
-
-        <View style={styles.listHeader}>
-          <Text style={styles.sectionTitle}>Missions</Text>
-          <Text style={styles.resultCount}>{filteredMissions.length} missions</Text>
-        </View>
 
         {error ? (
           <Pressable onPress={refresh} style={styles.apiNotice}>
@@ -126,23 +127,22 @@ export default function ExploreScreen() {
           return (
             <Pressable
               key={mission.id}
+              accessibilityRole="button"
+              accessibilityLabel={mission.title}
               onPress={() => router.push(`/mission/${mission.id}`)}
               style={({ pressed }) => [styles.courseCard, pressed && styles.pressed]}
             >
               <View style={styles.courseIcon}>
-                <Ionicons color="#16A873" name="book-outline" size={25} />
+                <ExploreArtwork title={mission.title} />
               </View>
               <View style={styles.courseBody}>
                 <Text numberOfLines={2} style={styles.courseTitle}>
                   {mission.title}
                 </Text>
-                <Text numberOfLines={2} style={styles.courseMeta}>
+                <Text numberOfLines={1} style={styles.courseMeta}>
                   {mission.summary}
                 </Text>
-                <Text style={styles.statusTag}>
-                  {isRecommended ? 'Recommended · ' : ''}
-                  {mission.status}
-                </Text>
+                {isRecommended ? <Text style={styles.statusTag}>Recommended for you</Text> : null}
               </View>
               <Ionicons color="#53666C" name="chevron-forward" size={21} />
             </Pressable>
@@ -163,18 +163,23 @@ export default function ExploreScreen() {
 
 const styles = StyleSheet.create({
   screen: {
-    backgroundColor: '#F7FAF8',
+    backgroundColor: '#F8FCFA',
     flex: 1,
   },
   content: {
     paddingBottom: 30,
     paddingHorizontal: 22,
-    paddingTop: 18,
+    paddingTop: 8,
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
   },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 15 },
+  backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   title: {
     color: '#12212C',
-    fontFamily: 'sans-serif',
-    fontSize: 29,
+    fontFamily: 'InterBold',
+    fontSize: 21,
     fontWeight: '800',
   },
   subtitle: {
@@ -186,12 +191,10 @@ const styles = StyleSheet.create({
   },
   searchBox: {
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E3ECE9',
-    borderRadius: 16,
-    borderWidth: 1,
+    backgroundColor: '#F0F4F4',
+    borderRadius: 99,
     flexDirection: 'row',
-    marginTop: 22,
+    marginTop: 0,
     paddingHorizontal: 14,
   },
   searchInput: {
@@ -199,18 +202,19 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: 'sans-serif',
     fontSize: 15,
-    height: 50,
+    height: 52,
     marginHorizontal: 10,
   },
   categories: {
     gap: 9,
-    paddingVertical: 16,
+    paddingTop: 17,
+    paddingBottom: 23,
   },
   chip: {
     backgroundColor: '#EFF4F2',
-    borderRadius: 18,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
+    borderRadius: 99,
+    paddingHorizontal: 19,
+    paddingVertical: 13,
   },
   chipActive: {
     backgroundColor: '#16B276',
@@ -246,25 +250,31 @@ const styles = StyleSheet.create({
   courseCard: {
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderColor: '#E6EEEC',
-    borderRadius: 18,
+    borderColor: '#F0F5F3',
+    borderRadius: 24,
     borderWidth: 1,
+    minHeight: 106,
+    shadowColor: '#49766C',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 2,
     flexDirection: 'row',
-    marginBottom: 11,
+    marginBottom: 18,
     padding: 14,
   },
   courseIcon: {
     alignItems: 'center',
-    backgroundColor: '#DDF4EE',
+    backgroundColor: 'transparent',
     borderRadius: 14,
-    height: 50,
+    height: 64,
     justifyContent: 'center',
     marginRight: 13,
-    width: 50,
+    width: 64,
   },
   courseBody: { flex: 1, marginRight: 8 },
-  courseTitle: { color: '#20333A', fontSize: 15, fontWeight: '700' },
-  courseMeta: { color: '#6E7E83', fontSize: 12, marginTop: 4 },
+  courseTitle: { color: '#20333A', fontSize: 17, fontWeight: '700', lineHeight: 23, letterSpacing: -0.3 },
+  courseMeta: { color: '#78888E', fontSize: 13, marginTop: 5 },
   statusTag: { color: '#138E62', fontSize: 11, fontWeight: '700', marginTop: 5 },
   pressed: { opacity: 0.75 },
   emptyState: { alignItems: 'center', paddingVertical: 36 },

@@ -2,11 +2,10 @@ import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Stop } from 'react-na
 
 export const JOURNEY_VIEWBOX_WIDTH = 320;
 
-const TOP = 64;
-const SPACING = 96;
+const TOP = 90;
+const SPACING = 64;
 const BOTTOM = 116;
-const LEFT_X = 124;
-const RIGHT_X = 194;
+const NODE_X = [150, 78, 190, 260, 142, 70, 184, 254];
 
 /**
  * Canvas coordinates for every lesson node. The path is drawn through these
@@ -17,7 +16,7 @@ const RIGHT_X = 194;
 export function journeyPoints(count) {
   const total = Math.max(1, count);
   return Array.from({ length: total }, (_, index) => [
-    index % 2 === 0 ? RIGHT_X : LEFT_X,
+    NODE_X[index % NODE_X.length],
     TOP + index * SPACING,
   ]);
 }
@@ -54,10 +53,10 @@ export function smoothPath(points) {
 function Tree({ tree: [x, y] }) {
   return (
     <>
-      <Path d={`M${x} ${y} v26`} stroke="#4E9E5E" strokeWidth="5" strokeLinecap="round" />
-      <Circle cx={x} cy={y - 4} fill="#57B467" r={19} />
-      <Circle cx={x - 12} cy={y + 8} fill="#4AA45C" r={13} />
-      <Circle cx={x + 13} cy={y + 9} fill="#63BE72" r={12} />
+      <Path d={`M${x} ${y - 6} v65`} stroke="#249D67" strokeWidth="6" />
+      <Ellipse cx={x} cy={y - 25} fill="#35BC78" rx={25} ry={43} />
+      <Ellipse cx={x - 15} cy={y + 1} fill="#2DB776" rx={27} ry={36} />
+      <Ellipse cx={x + 15} cy={y + 5} fill="#19AB70" rx={23} ry={31} />
     </>
   );
 }
@@ -74,14 +73,14 @@ export function JourneyScene({ count }) {
   // Lead the road past both edges so it reads as a path continuing beyond the
   // viewport instead of a stroke with visible end caps.
   const road = smoothPath([
-    [points[0][0], points[0][1] - 130],
+    [260, 38],
     ...points,
     [points[points.length - 1][0], height + 70],
   ]);
 
   const trees = [];
   for (let y = 176; y < height - 40; y += 186) {
-    trees.push([y % 372 === 176 ? 44 : 272, y]);
+    trees.push([y % 372 === 176 ? 12 : 310, y + 35]);
   }
 
   const hills = [];
@@ -99,29 +98,19 @@ export function JourneyScene({ count }) {
     >
       <Defs>
         <LinearGradient id="journeyHill" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#96DC9C" />
-          <Stop offset="1" stopColor="#5FBE7C" />
+          <Stop offset="0" stopColor="#D8F29F" />
+          <Stop offset="1" stopColor="#91D578" />
         </LinearGradient>
       </Defs>
 
-      {[0, 190, 380, 570, 760].map((y) => (
-        <Ellipse
-          key={`cloud-${y}`}
-          cx={y % 380 === 0 ? 74 : 250}
-          cy={48 + y}
-          fill="#FFFFFF"
-          opacity={0.22}
-          rx={28}
-          ry={11}
-        />
-      ))}
+      <Path d="M170 100C195 48 202 12 252 0c35-9 57 7 68 18v160H0V42c61-11 92 63 170 58Z" fill="#A0E2AD" opacity={0.75} />
+      <Path d="M0 38c63-3 86 46 143 51 66 6 98-15 177-1v130H0Z" fill="#CBEFA5" />
 
       {hills.map((y, index) => (
         <Path
           key={`hill-${y}`}
-          d={`M0 ${y + 18}c58-44 128-30 178-16 52 15 94 6 142-22v300H0Z`}
-          fill={index % 2 === 0 ? '#87D293' : 'url(#journeyHill)'}
-          opacity={index % 2 === 0 ? 0.7 : 1}
+          d={`M0 ${y - 28}c80-39 177-45 320 20v300H0Z`}
+          fill={index % 2 === 0 ? 'url(#journeyHill)' : '#9CDD7B'}
         />
       ))}
 
@@ -136,16 +125,20 @@ export function JourneyScene({ count }) {
         stroke="#8CC489"
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth={46}
+        strokeWidth={48}
       />
       <Path
         d={road}
         fill="none"
-        stroke="#FDF8E7"
+        stroke="#FFFADE"
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth={38}
+        strokeWidth={43}
       />
+      <Path d={road} fill="none" stroke="#EDEEC9" strokeWidth={4} opacity={0.65} />
+      {hills.map((y) => (
+        <Path key={`grass-${y}`} d={`M235 ${y + 20}q-9-22-16-7q-4 9 16 7q5-26 15-12q5 14-15 12M88 ${y + 93}q-4-14-10-5q-2 8 10 5q4-17 9-7q2 9-9 7`} fill="#79C978" opacity={0.65} />
+      ))}
     </Svg>
   );
 }

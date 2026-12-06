@@ -75,7 +75,6 @@ export default function FloatingTabBar({ state, descriptors, emitter, navigateTo
 const styles = StyleSheet.create({
   wrapper: {
     backgroundColor: 'transparent',
-    paddingHorizontal: 14,
   },
   bar: {
     alignItems: 'center',
@@ -84,7 +83,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 28,
     elevation: 14,
     flexDirection: 'row',
-    paddingHorizontal: 6,
+    paddingHorizontal: 10,
     paddingTop: 8,
     shadowColor: '#0F3B31',
     shadowOffset: { width: 0, height: -4 },

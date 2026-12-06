@@ -2,9 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 /** @typedef {import('expo-router/js-tabs').BottomTabBarProps} BottomTabBarProps */
-/** @typedef {React.ComponentProps<typeof Ionicons>['name']} IoniconName */
+/** @typedef {React.ComponentProps<typeof Ionicons>['name']} IconName */
 
-/** @type {Record<string, { label: string, icon: IoniconName }>} */
+/** @type {Record<string, { label: string, icon: IconName }>} */
 const tabs = {
   home: { label: 'Home', icon: 'home' },
   explore: { label: 'Explore', icon: 'search' },
@@ -31,7 +31,7 @@ export default function FloatingTabBar({ state, descriptors, emitter, navigateTo
           const options = descriptors[route.key]?.options ?? {};
           const preset = tabs[route.name] ?? {
             label: route.name,
-            icon: /** @type {IoniconName} */ ('ellipse'),
+            icon: /** @type {IconName} */ ('ellipse'),
           };
           const label = typeof options.title === 'string' ? options.title : preset.label;
           const color = focused ? ACTIVE_COLOR : INACTIVE_COLOR;
@@ -60,7 +60,7 @@ export default function FloatingTabBar({ state, descriptors, emitter, navigateTo
               onPress={onPress}
               style={styles.item}
             >
-              <Ionicons color={color} name={preset.icon} size={28} />
+              <Ionicons color={color} name={preset.icon} size={29} />
               <Text style={[styles.label, { color }]}>{label}</Text>
             </Pressable>
           );

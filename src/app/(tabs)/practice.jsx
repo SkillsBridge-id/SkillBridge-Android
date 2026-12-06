@@ -98,7 +98,6 @@ export default function PracticeScreen() {
             <Ionicons color="#FFFFFF" name="notifications-outline" size={24} />
           </Pressable>
         </View>
-        <Text style={styles.headerSubtitle}>Your learning path</Text>
 
         <ScrollView
           ref={scrollRef}
@@ -217,6 +216,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingTop: 4,
+    paddingBottom: 6,
   },
   iconButton: {
     alignItems: 'center',
@@ -225,14 +225,8 @@ const styles = StyleSheet.create({
     width: 34,
   },
   headerTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '700' },
-  headerSubtitle: {
-    color: 'rgba(255,255,255,0.92)',
-    fontSize: 14,
-    marginLeft: 18,
-    marginTop: 6,
-  },
   scroll: { flex: 1 },
-  scrollContent: { paddingTop: 6, paddingBottom: 8 },
+  scrollContent: { paddingTop: 14, paddingBottom: 8 },
   mascot: { aspectRatio: 140 / 150, position: 'absolute' },
   flag: { aspectRatio: 44 / 110, position: 'absolute' },
   node: {

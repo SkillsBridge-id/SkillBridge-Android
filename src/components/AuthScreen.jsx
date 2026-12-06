@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
+import { describeAuthError } from '../auth/errors';
 import { readConfirmation } from '../auth/pendingSignup';
 import { SproutLogo } from './WelcomeIllustration';
 
@@ -93,7 +94,7 @@ export default function AuthScreen({ register = false }) {
       }
       // The root navigator opens the app only after a session is available.
     } catch (error) {
-      setErrorText(error instanceof Error ? error.message : 'Unable to sign in. Please try again.');
+      setErrorText(describeAuthError(error));
     } finally {
       setSubmitting(false);
     }

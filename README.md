@@ -153,7 +153,7 @@ authentication.
 Run the confirmation-cache regression tests with:
 
 ```bash
-node --test tests/pendingSignup.test.mjs
+node --test "tests/*.test.mjs"
 ```
 
 ## Project structure

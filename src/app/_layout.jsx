@@ -1,5 +1,6 @@
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { router, Stack, usePathname } from 'expo-router';
+import { useEffect } from 'react';
 import { ActivityIndicator, SafeAreaView, StyleSheet, Text, View, Button } from 'react-native';
 import { AuthProvider, useAuth } from '../auth/AuthContext';
 
@@ -23,6 +24,16 @@ export default function RootLayout() {
 
 function AuthenticatedNavigator() {
   const { isAuthenticated, isLoading } = useAuth();
+  const pathname = usePathname();
+
+  // A confirmation deep link lands on a guest route that disappears once the
+  // session exists, so move to the signed-in home instead of "Page not found".
+  useEffect(() => {
+    if (isLoading || !isAuthenticated) return;
+    if (pathname === '/' || pathname === '/sign-in' || pathname === '/register') {
+      router.replace('/home');
+    }
+  }, [isAuthenticated, isLoading, pathname]);
 
   if (isLoading) {
     return (

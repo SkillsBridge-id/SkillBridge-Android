@@ -15,7 +15,7 @@ const colors = {
 
 export default function LandingScreen() {
   const handleGetStarted = () => {
-    router.replace('/home');
+    router.push('/sign-in');
   };
 
   return (

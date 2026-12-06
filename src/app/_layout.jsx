@@ -1,7 +1,7 @@
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
-import { SafeAreaView, StyleSheet, Text, View, Button } from 'react-native';
-import { AuthProvider } from '../auth/AuthContext';
+import { ActivityIndicator, SafeAreaView, StyleSheet, Text, View, Button } from 'react-native';
+import { AuthProvider, useAuth } from '../auth/AuthContext';
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
@@ -16,8 +16,41 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <Stack screenOptions={{ headerShown: false }} />
+      <AuthenticatedNavigator />
     </AuthProvider>
+  );
+}
+
+function AuthenticatedNavigator() {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <View style={styles.content}>
+        <ActivityIndicator color="#15AD76" accessibilityLabel="Loading your session" />
+      </View>
+    );
+  }
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={!isAuthenticated}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="sign-in" />
+        <Stack.Screen name="register" />
+      </Stack.Protected>
+      <Stack.Protected guard={isAuthenticated}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="history" />
+        <Stack.Screen name="journey" />
+        <Stack.Screen name="mission/[id]" />
+        <Stack.Screen name="progress" />
+        <Stack.Screen name="quiz" />
+        <Stack.Screen name="rewards" />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="submission/[id]" />
+      </Stack.Protected>
+    </Stack>
   );
 }
 

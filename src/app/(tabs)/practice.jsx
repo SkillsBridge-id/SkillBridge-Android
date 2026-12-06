@@ -18,8 +18,8 @@ import {
 } from '../../components/JourneyMap';
 import { useApiResource } from '../../hooks/useApiResource';
 
-const NODE_SIZE = 54;
-const ACTIVE_NODE_SIZE = 64;
+const NODE_SIZE = 60;
+const ACTIVE_NODE_SIZE = 74;
 
 export default function PracticeScreen() {
   const { isAuthenticated } = useAuth();
@@ -70,22 +70,20 @@ export default function PracticeScreen() {
   };
 
   return (
-    <LinearGradient colors={['#3FBE8E', '#79D394', '#A6E19C']} style={styles.screen}>
+    <LinearGradient colors={['#13AC86', '#38BF8C', '#BBE981']} style={styles.screen}>
       <StatusBar style="light" />
       <SafeAreaView edges={['top']} style={styles.safeArea}>
         <View style={styles.header}>
-          {router.canGoBack() ? (
+          {(
             <Pressable
               accessibilityLabel="Go back"
               accessibilityRole="button"
               hitSlop={8}
-              onPress={() => router.back()}
+              onPress={() => router.canGoBack() ? router.back() : router.replace('/home')}
               style={styles.iconButton}
             >
               <Ionicons color="#FFFFFF" name="arrow-back" size={24} />
             </Pressable>
-          ) : (
-            <View style={styles.iconButton} />
           )}
           <Text style={styles.headerTitle}>Learning Journey</Text>
           <Pressable
@@ -108,10 +106,10 @@ export default function PracticeScreen() {
           <View style={{ height: canvasHeight }}>
             <JourneyScene count={points.length} />
 
-            <View style={[styles.mascot, { left: width * 0.69, top: 0, width: width * 0.24 }]}>
+            <View style={[styles.mascot, { left: width * 0.66, top: 10 * unit, width: width * 0.27 }]}>
               <HomeMascot />
             </View>
-            <View style={[styles.flag, { left: width * 0.85, top: 0, width: width * 0.09 }]}>
+            <View style={[styles.flag, { left: width * 0.87, top: 20 * unit, width: width * 0.11 }]}>
               <JourneyFlag />
             </View>
 
@@ -155,9 +153,9 @@ export default function PracticeScreen() {
                   ]}
                 >
                   <Ionicons
-                    color={done || locked ? '#FFFFFF' : '#15AD76'}
+                    color={done || locked || current ? '#FFFFFF' : '#15AD76'}
                     name={done ? 'checkmark' : locked ? 'lock-closed' : 'book'}
-                    size={current ? 26 : done ? 24 : locked ? 20 : 22}
+                    size={current ? 32 : done ? 28 : locked ? 26 : 24}
                   />
                 </Pressable>
               );
@@ -226,7 +224,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '700' },
   scroll: { flex: 1 },
-  scrollContent: { paddingTop: 14, paddingBottom: 8 },
+  scrollContent: { paddingTop: 0, paddingBottom: 8 },
   mascot: { aspectRatio: 140 / 150, position: 'absolute' },
   flag: { aspectRatio: 44 / 110, position: 'absolute' },
   node: {
@@ -236,8 +234,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
   },
   nodeCurrent: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#BFEBD9',
+    backgroundColor: '#13B580',
+    borderColor: '#FFFFFF',
     borderWidth: 5,
     elevation: 4,
     shadowColor: '#14513B',
@@ -256,20 +254,24 @@ const styles = StyleSheet.create({
     borderWidth: 3,
   },
   nodeLocked: {
-    backgroundColor: '#C6D2D3',
-    borderColor: '#DCE5E5',
-    borderWidth: 3,
-    opacity: 0.9,
+    backgroundColor: '#B4C0C5',
+    borderColor: '#FFFFFF',
+    borderWidth: 5,
+    elevation: 3,
+    shadowColor: '#4E7659',
+    shadowOpacity: 0.14,
+    shadowOffset: { width: 0, height: 3 },
+    shadowRadius: 5,
   },
   bannerWrap: { paddingHorizontal: 16 },
   chapterCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 28,
     elevation: 8,
-    marginBottom: 8,
-    marginHorizontal: 16,
+    marginBottom: 16,
+    marginHorizontal: 18,
     marginTop: 8,
-    padding: 14,
+    padding: 17,
     shadowColor: '#14513B',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.14,
@@ -286,19 +288,19 @@ const styles = StyleSheet.create({
     width: 42,
   },
   chapterCopy: { flex: 1 },
-  chapterLabel: { color: '#7A8A8E', fontSize: 11 },
-  chapterTitle: { color: '#1F3239', fontSize: 14, fontWeight: '700', marginTop: 3 },
+  chapterLabel: { color: '#65777D', fontSize: 13 },
+  chapterTitle: { color: '#1F3239', fontSize: 15, fontWeight: '700', marginTop: 3 },
   startButton: {
     alignItems: 'center',
-    backgroundColor: '#15AD76',
-    borderRadius: 14,
+    backgroundColor: '#00AF7C',
+    borderRadius: 99,
     flexDirection: 'row',
     gap: 8,
     justifyContent: 'center',
     marginTop: 12,
-    paddingVertical: 12,
+    paddingVertical: 14,
   },
   startButtonDisabled: { opacity: 0.6 },
-  startLabel: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
+  startLabel: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
   pressed: { opacity: 0.85 },
 });

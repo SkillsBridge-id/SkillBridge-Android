@@ -60,7 +60,7 @@ export default function FloatingTabBar({ state, descriptors, emitter, navigateTo
               onPress={onPress}
               style={styles.item}
             >
-              <Ionicons color={color} name={preset.icon} size={26} />
+              <Ionicons color={color} name={preset.icon} size={28} />
               <Text style={[styles.label, { color }]}>{label}</Text>
             </Pressable>
           );
@@ -98,6 +98,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
+    letterSpacing: 0.2,
   },
 });

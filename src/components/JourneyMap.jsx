@@ -1,24 +1,30 @@
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Stop } from 'react-native-svg';
 
-export const JOURNEY_VIEWBOX = { width: 320, height: 430 };
+export const JOURNEY_VIEWBOX_WIDTH = 320;
 
-const LAYOUT = [
-  [176, 58],
-  [124, 122],
-  [190, 182],
-  [124, 242],
-  [192, 302],
-  [128, 360],
-];
+const TOP = 64;
+const SPACING = 96;
+const BOTTOM = 116;
+const LEFT_X = 124;
+const RIGHT_X = 194;
 
 /**
- * Canvas coordinates for each lesson node. The path is drawn through these same
- * points, so nodes always sit on the road however many there are.
+ * Canvas coordinates for every lesson node. The path is drawn through these
+ * same points, so nodes always sit on the road however many there are.
  * @param {number} count
  * @returns {number[][]}
  */
 export function journeyPoints(count) {
-  return LAYOUT.slice(0, Math.max(1, Math.min(count, LAYOUT.length)));
+  const total = Math.max(1, count);
+  return Array.from({ length: total }, (_, index) => [
+    index % 2 === 0 ? RIGHT_X : LEFT_X,
+    TOP + index * SPACING,
+  ]);
+}
+
+/** Height of the scrollable map canvas in viewBox units. @param {number} count */
+export function journeyHeight(count) {
+  return TOP + (Math.max(1, count) - 1) * SPACING + BOTTOM;
 }
 
 /**
@@ -56,15 +62,38 @@ function Tree({ tree: [x, y] }) {
   );
 }
 
-/** Winding landscape behind the lesson path. @param {{ count: number }} props */
+/**
+ * Winding landscape behind the lesson path. The canvas grows with the number of
+ * chapters so the whole journey can scroll.
+ *
+ * @param {{ count: number }} props
+ */
 export function JourneyScene({ count }) {
-  const road = smoothPath(journeyPoints(count));
+  const points = journeyPoints(count);
+  const height = journeyHeight(count);
+  // Lead the road past both edges so it reads as a path continuing beyond the
+  // viewport instead of a stroke with visible end caps.
+  const road = smoothPath([
+    [points[0][0], points[0][1] - 130],
+    ...points,
+    [points[points.length - 1][0], height + 70],
+  ]);
+
+  const trees = [];
+  for (let y = 176; y < height - 40; y += 186) {
+    trees.push([y % 372 === 176 ? 44 : 272, y]);
+  }
+
+  const hills = [];
+  for (let y = 150; y < height + 160; y += 300) {
+    hills.push(y);
+  }
 
   return (
     <Svg
       height="100%"
       preserveAspectRatio="xMidYMid meet"
-      viewBox={`0 0 ${JOURNEY_VIEWBOX.width} ${JOURNEY_VIEWBOX.height}`}
+      viewBox={`0 0 ${JOURNEY_VIEWBOX_WIDTH} ${height}`}
       width="100%"
       accessible={false}
     >
@@ -75,22 +104,48 @@ export function JourneyScene({ count }) {
         </LinearGradient>
       </Defs>
 
-      <Ellipse cx={70} cy={54} fill="#FFFFFF" opacity={0.35} rx={30} ry={12} />
-      <Ellipse cx={96} cy={48} fill="#FFFFFF" opacity={0.3} rx={20} ry={9} />
-      <Ellipse cx={258} cy={104} fill="#FFFFFF" opacity={0.25} rx={26} ry={10} />
+      {[0, 190, 380, 570, 760].map((y) => (
+        <Ellipse
+          key={`cloud-${y}`}
+          cx={y % 380 === 0 ? 74 : 250}
+          cy={48 + y}
+          fill="#FFFFFF"
+          opacity={0.22}
+          rx={28}
+          ry={11}
+        />
+      ))}
 
-      <Path d="M0 168c58-44 128-30 178-16 52 15 94 6 142-22v300H0Z" fill="#87D293" opacity={0.75} />
-      <Path d="M0 236c62-40 124-18 176 6 56 26 104 12 144-14v202H0Z" fill="url(#journeyHill)" />
+      {hills.map((y, index) => (
+        <Path
+          key={`hill-${y}`}
+          d={`M0 ${y + 18}c58-44 128-30 178-16 52 15 94 6 142-22v300H0Z`}
+          fill={index % 2 === 0 ? '#87D293' : 'url(#journeyHill)'}
+          opacity={index % 2 === 0 ? 0.7 : 1}
+        />
+      ))}
 
-      <Tree tree={[44, 176]} />
-      <Tree tree={[276, 250]} />
-      <Tree tree={[38, 350]} />
-      <Tree tree={[262, 372]} />
-      <Ellipse cx={110} cy={402} fill="#4EA95F" rx={26} ry={13} />
-      <Ellipse cx={196} cy={416} fill="#57B467" rx={32} ry={14} />
+      {trees.map((tree) => (
+        <Tree key={`tree-${tree[0]}-${tree[1]}`} tree={tree} />
+      ))}
 
-      <Path d={road} fill="none" stroke="#8CC489" strokeWidth={46} strokeLinecap="round" strokeLinejoin="round" opacity={0.55} />
-      <Path d={road} fill="none" stroke="#FDF8E7" strokeWidth={38} strokeLinecap="round" strokeLinejoin="round" />
+      <Path
+        d={road}
+        fill="none"
+        opacity={0.55}
+        stroke="#8CC489"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={46}
+      />
+      <Path
+        d={road}
+        fill="none"
+        stroke="#FDF8E7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={38}
+      />
     </Svg>
   );
 }

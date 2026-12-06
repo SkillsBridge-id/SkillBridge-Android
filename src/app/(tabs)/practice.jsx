@@ -2,13 +2,20 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { skillBridgeApi } from '../../api/skillbridge';
 import { useAuth } from '../../auth/AuthContext';
 import ApiStateBanner from '../../components/ApiStateBanner';
 import { HomeMascot } from '../../components/HomeArtwork';
-import { JOURNEY_VIEWBOX, JourneyFlag, JourneyScene, journeyPoints } from '../../components/JourneyMap';
+import {
+  JOURNEY_VIEWBOX_WIDTH,
+  JourneyFlag,
+  JourneyScene,
+  journeyHeight,
+  journeyPoints,
+} from '../../components/JourneyMap';
 import { useApiResource } from '../../hooks/useApiResource';
 
 const NODE_SIZE = 54;
@@ -16,6 +23,7 @@ const ACTIVE_NODE_SIZE = 64;
 
 export default function PracticeScreen() {
   const { isAuthenticated } = useAuth();
+  const { width } = useWindowDimensions();
   const missionsResource = useApiResource(skillBridgeApi.getMissions);
   const submissionsResource = useApiResource(skillBridgeApi.getSubmissions, {
     enabled: isAuthenticated,
@@ -38,15 +46,23 @@ export default function PracticeScreen() {
   const unlockedThrough = Math.max(currentIndex, ...completedIndexes, 0);
   const currentMission = missions[currentIndex] ?? null;
 
-  // The map shows a window of chapters around the current one, so a long
-  // catalog cannot push the active chapter off the path.
-  const visibleCount = 6;
-  const windowStart = Math.max(
-    0,
-    Math.min(currentIndex - 2, Math.max(0, missions.length - visibleCount)),
-  );
-  const visibleMissions = missions.slice(windowStart, windowStart + visibleCount);
-  const points = journeyPoints(visibleMissions.length || 5);
+  const points = useMemo(() => journeyPoints(missions.length || 5), [missions.length]);
+  const unit = width / JOURNEY_VIEWBOX_WIDTH;
+  const canvasHeight = journeyHeight(points.length) * unit;
+
+  const scrollRef = useRef(/** @type {import('react').ComponentRef<typeof ScrollView> | null} */ (null));
+  const didScroll = useRef(false);
+
+  // Open the map at the learner's current chapter rather than the first one.
+  useEffect(() => {
+    if (didScroll.current || missions.length === 0) return;
+    const target = points[currentIndex];
+    if (!target) return;
+    didScroll.current = true;
+    const offset = Math.max(0, target[1] * unit - 180);
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({ animated: false, y: offset }));
+  }, [currentIndex, missions.length, points, unit]);
+
   const error = missionsResource.error ?? submissionsResource.error;
   const retry = () => {
     missionsResource.refresh();
@@ -84,24 +100,27 @@ export default function PracticeScreen() {
         </View>
         <Text style={styles.headerSubtitle}>Your learning path</Text>
 
-        <View style={styles.mapWrap}>
-          <View style={styles.mapCanvas}>
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          style={styles.scroll}
+        >
+          <View style={{ height: canvasHeight }}>
             <JourneyScene count={points.length} />
 
-            <View style={styles.mascot}>
+            <View style={[styles.mascot, { left: width * 0.69, top: 0, width: width * 0.24 }]}>
               <HomeMascot />
             </View>
-            <View style={styles.flag}>
+            <View style={[styles.flag, { left: width * 0.85, top: 0, width: width * 0.09 }]}>
               <JourneyFlag />
             </View>
 
             {points.map(([x, y], index) => {
-              const mission = visibleMissions[index];
-              const chapterIndex = windowStart + index;
+              const mission = missions[index];
               const done = Boolean(mission && completedIds.has(mission.id));
-              const current = Boolean(mission) && !done && chapterIndex === currentIndex;
-              const locked = !mission || (!done && !current && chapterIndex > unlockedThrough);
-              const available = Boolean(mission) && !done && !current && !locked;
+              const current = Boolean(mission) && !done && index === currentIndex;
+              const locked = !mission || (!done && !current && index > unlockedThrough);
               const size = current ? ACTIVE_NODE_SIZE : NODE_SIZE;
               const stateLabel = !mission
                 ? 'Locked lesson'
@@ -109,7 +128,9 @@ export default function PracticeScreen() {
                   ? 'Completed lesson'
                   : current
                     ? 'Current lesson'
-                    : 'Locked lesson';
+                    : locked
+                      ? 'Locked lesson'
+                      : 'Available lesson';
 
               return (
                 <Pressable
@@ -124,16 +145,14 @@ export default function PracticeScreen() {
                     styles.node,
                     {
                       height: size,
-                      left: `${(x / JOURNEY_VIEWBOX.width) * 100}%`,
-                      marginLeft: -size / 2,
-                      marginTop: -size / 2,
-                      top: `${(y / JOURNEY_VIEWBOX.height) * 100}%`,
+                      left: x * unit - size / 2,
+                      top: y * unit - size / 2,
                       width: size,
                     },
                     current && styles.nodeCurrent,
                     done && styles.nodeDone,
                     locked && styles.nodeLocked,
-                    available && styles.nodeAvailable,
+                    Boolean(mission) && !done && !current && !locked && styles.nodeAvailable,
                   ]}
                 >
                   <Ionicons
@@ -145,7 +164,7 @@ export default function PracticeScreen() {
               );
             })}
           </View>
-        </View>
+        </ScrollView>
 
         {error ? (
           <View style={styles.bannerWrap}>
@@ -160,7 +179,7 @@ export default function PracticeScreen() {
             </View>
             <View style={styles.chapterCopy}>
               <Text style={styles.chapterLabel}>
-                {currentMission ? `Chapter ${currentIndex + 1}` : 'Learning Journey'}
+                {currentMission ? `Chapter ${currentIndex + 1} of ${missions.length}` : 'Learning Journey'}
               </Text>
               <Text numberOfLines={1} style={styles.chapterTitle}>
                 {currentMission?.title ??
@@ -212,25 +231,10 @@ const styles = StyleSheet.create({
     marginLeft: 18,
     marginTop: 6,
   },
-  mapWrap: { flex: 1, justifyContent: 'center' },
-  mapCanvas: {
-    aspectRatio: JOURNEY_VIEWBOX.width / JOURNEY_VIEWBOX.height,
-    width: '100%',
-  },
-  mascot: {
-    aspectRatio: 140 / 150,
-    left: '69%',
-    position: 'absolute',
-    top: '0%',
-    width: '24%',
-  },
-  flag: {
-    aspectRatio: 44 / 110,
-    left: '85%',
-    position: 'absolute',
-    top: '0%',
-    width: '9%',
-  },
+  scroll: { flex: 1 },
+  scrollContent: { paddingTop: 6, paddingBottom: 8 },
+  mascot: { aspectRatio: 140 / 150, position: 'absolute' },
+  flag: { aspectRatio: 44 / 110, position: 'absolute' },
   node: {
     alignItems: 'center',
     borderRadius: 999,
@@ -268,6 +272,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     elevation: 8,
+    marginBottom: 8,
     marginHorizontal: 16,
     marginTop: 8,
     padding: 14,

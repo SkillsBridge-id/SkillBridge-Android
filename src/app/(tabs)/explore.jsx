@@ -60,13 +60,7 @@ export default function ExploreScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.canGoBack() ? router.back() : router.replace('/home')} style={styles.backButton}>
-            <Ionicons color="#203D46" name="arrow-back" size={25} />
-          </Pressable>
-          <Text style={styles.title}>Explore</Text>
-          <View style={styles.backButton} />
-        </View>
+        <Text style={styles.title}>Explore</Text>
 
         <View style={styles.searchBox}>
           <Ionicons color="#63747A" name="search" size={20} />
@@ -169,13 +163,11 @@ const styles = StyleSheet.create({
   content: {
     paddingBottom: 30,
     paddingHorizontal: 22,
-    paddingTop: 8,
+    paddingTop: 12,
     width: '100%',
     maxWidth: 600,
     alignSelf: 'center',
   },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 15 },
-  backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   title: {
     color: '#12212C',
     fontFamily: 'InterBold',

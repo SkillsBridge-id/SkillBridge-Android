@@ -79,7 +79,11 @@ export default function PracticeScreen() {
               accessibilityLabel="Go back"
               accessibilityRole="button"
               hitSlop={8}
-              onPress={() => router.canGoBack() ? router.back() : router.replace('/home')}
+              onPress={() => {
+                // router.canGoBack() during render is stale; decide at press time.
+                if (router.canGoBack()) router.back();
+                else router.replace('/home');
+              }}
               style={styles.iconButton}
             >
               <Ionicons color="#FFFFFF" name="arrow-back" size={24} />

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createPendingSignupCache, hasConfirmationError } from '../src/auth/pendingSignup.js';
+import { createPendingSignupCache, readConfirmation } from '../src/auth/pendingSignup.js';
 
 test('signup credentials can only be consumed once', () => {
   const cache = createPendingSignupCache();
@@ -35,9 +35,42 @@ test('expired credentials cannot be used after the app returns from background',
   }
 });
 
-test('confirmation errors are detected in query and fragment without using URL tokens', () => {
-  assert.equal(hasConfirmationError('skillbridge://sign-in?confirmed=1#error=access_denied'), true);
-  assert.equal(hasConfirmationError('skillbridge://sign-in?confirmed=1&error_code=otp_expired'), true);
-  assert.equal(hasConfirmationError('skillbridge://sign-in?confirmed=1#access_token=ignored'), false);
-  assert.equal(hasConfirmationError('not a url'), true);
+test('confirmation errors are detected without treating tokens as errors', () => {
+  assert.equal(readConfirmation({ url: 'skillbridge://sign-in?confirmed=1#error=access_denied' }).hasError, true);
+  assert.equal(readConfirmation({ url: 'skillbridge://sign-in?confirmed=1&error_code=otp_expired' }).hasError, true);
+  assert.equal(readConfirmation({ url: 'skillbridge://sign-in?confirmed=1#access_token=ignored' }).hasError, false);
+  assert.equal(readConfirmation({ url: 'not a url' }).hasError, true);
+  assert.equal(readConfirmation({ url: null }).hasError, false);
+});
+
+test('confirmation callbacks are recognised from the URL and from router params', () => {
+  assert.equal(readConfirmation({ url: 'skillbridge://sign-in?confirmed=1' }).isConfirmation, true);
+  assert.equal(readConfirmation({ url: 'skillbridge://sign-in?confirmed=0' }).isConfirmation, false);
+  assert.equal(readConfirmation({ url: null }).isConfirmation, false);
+  // Expo Go exposes the launch URL's query only as router params.
+  assert.equal(
+    readConfirmation({ url: null, params: { confirmed: '1', code: 'fake-code' } }).isConfirmation,
+    true,
+  );
+  assert.equal(
+    readConfirmation({ url: null, params: { confirmed: ['1'] } }).isConfirmation,
+    true,
+  );
+  assert.equal(readConfirmation({ url: null, params: { confirmed: '0' } }).isConfirmation, false);
+});
+
+test('PKCE confirmation codes are read from the query string or router params', () => {
+  assert.equal(readConfirmation({ url: 'skillbridge://sign-in?confirmed=1&code=abc-123' }).code, 'abc-123');
+  assert.equal(readConfirmation({ url: null, params: { code: 'abc-123' } }).code, 'abc-123');
+  assert.equal(readConfirmation({ url: 'skillbridge://sign-in?confirmed=1' }).code, null);
+});
+
+test('implicit flow session tokens are read from the fragment', () => {
+  const confirmation = readConfirmation({
+    url: 'skillbridge://sign-in?confirmed=1#access_token=header.payload.signature&refresh_token=refresh-token',
+  });
+  assert.equal(confirmation.accessToken, 'header.payload.signature');
+  assert.equal(confirmation.refreshToken, 'refresh-token');
+  assert.equal(readConfirmation({ url: 'skillbridge://sign-in#access_token=only' }).refreshToken, null);
+  assert.equal(readConfirmation({ url: null }).accessToken, null);
 });

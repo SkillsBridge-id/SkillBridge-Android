@@ -6,52 +6,59 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
-import { hasConfirmationError, pendingSignup } from '../auth/pendingSignup';
+import { readConfirmation } from '../auth/pendingSignup';
 import { SproutLogo } from './WelcomeIllustration';
 
 /** @param {{ register?: boolean }} props */
 export default function AuthScreen({ register = false }) {
-  const { authError, clearAuthError, isConfigured, signIn, signUp } = useAuth();
+  const { authError, clearAuthError, completeEmailConfirmation, isConfigured, signIn, signUp } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [errorText, setErrorText] = useState('');
-  const { confirmed } = useLocalSearchParams();
+  const params = useLocalSearchParams();
+  const { access_token: accessToken, code, confirmed, refresh_token: refreshToken } = params;
   const callbackUrl = Linking.useURL();
   const handledConfirmation = useRef(false);
 
   // Synchronize the form with an external deep-link event, including cold starts.
+  // Expo Go does not expose the launch URL, so the router params are also read.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    if (register || confirmed !== '1' || !callbackUrl || handledConfirmation.current) return;
-    try {
-      if (new URL(callbackUrl).searchParams.get('confirmed') !== '1') return;
-    } catch {
-      return;
-    }
+    if (register || handledConfirmation.current) return;
+    const source = {
+      url: callbackUrl,
+      params: { access_token: accessToken, code, confirmed, refresh_token: refreshToken },
+    };
+    if (!readConfirmation(source).isConfirmation) return;
     handledConfirmation.current = true;
-    // Consume once before awaiting so repeated links cannot repeat a password attempt.
-    const saved = pendingSignup.take();
-    if (saved) setEmail(saved.email);
-    if (hasConfirmationError(callbackUrl)) {
-      setErrorText('This confirmation link is invalid or expired. Please try signing in or request a new confirmation email.');
-      return;
-    }
-    if (!saved) {
-      setFeedback('You can now log in. Enter your email and password to continue.');
-      return;
-    }
     setSubmitting(true);
-    setFeedback('Signing you in…');
-    signIn(saved.email, saved.password)
-      .catch(() => {
-        setFeedback('');
-        setErrorText('Automatic login was unsuccessful. Please enter your password and try again.');
+    setFeedback('Confirming your email…');
+    completeEmailConfirmation(source)
+      .then((result) => {
+        if (result.status === 'signed-in') {
+          // The root navigator opens the app once the session is available.
+          return;
+        }
+        setSubmitting(false);
+        if (result.status === 'invalid') {
+          setFeedback('');
+          setErrorText(
+            'This confirmation link is invalid or expired. Please try signing in or request a new confirmation email.',
+          );
+          return;
+        }
+        if (result.email) setEmail(result.email);
+        setFeedback('Your email is confirmed. Enter your password to finish signing in.');
       })
-      .finally(() => setSubmitting(false));
-  }, [callbackUrl, confirmed, register, signIn]);
+      .catch(() => {
+        setSubmitting(false);
+        setFeedback('');
+        setErrorText('We could not confirm your email. Please try signing in.');
+      });
+  }, [accessToken, callbackUrl, code, completeEmailConfirmation, confirmed, refreshToken, register]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleSubmit = async () => {

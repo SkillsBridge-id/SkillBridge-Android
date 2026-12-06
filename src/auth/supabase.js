@@ -102,6 +102,9 @@ export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, {
       auth: {
         autoRefreshToken: true,
+        // PKCE puts the confirmation code in the query string, which survives
+        // Android deep links; implicit-flow hash fragments often do not.
+        flowType: 'pkce',
         detectSessionInUrl: false,
         persistSession: true,
         storage: secureStorage,

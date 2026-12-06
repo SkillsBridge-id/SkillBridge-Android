@@ -4,17 +4,21 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 /** @typedef {import('expo-router/js-tabs').BottomTabBarProps} BottomTabBarProps */
 /** @typedef {React.ComponentProps<typeof Ionicons>['name']} IoniconName */
 
-/** @type {Record<string, { label: string, active: IoniconName, inactive: IoniconName }>} */
+/** @type {Record<string, { label: string, icon: IoniconName }>} */
 const tabs = {
-  home: { label: 'Home', active: 'home', inactive: 'home-outline' },
-  explore: { label: 'Explore', active: 'search', inactive: 'search-outline' },
-  practice: { label: 'Practice', active: 'cube', inactive: 'cube-outline' },
-  profile: { label: 'Profile', active: 'person', inactive: 'person-outline' },
+  home: { label: 'Home', icon: 'home' },
+  explore: { label: 'Explore', icon: 'search' },
+  practice: { label: 'Practice', icon: 'cube' },
+  profile: { label: 'Profile', icon: 'person' },
 };
+
+const ACTIVE_COLOR = '#15AD76';
+const INACTIVE_COLOR = '#9AA6B2';
 
 /**
  * Bottom navigation styled like the design: a white sheet with rounded top
- * corners that runs to the bottom edge of the screen.
+ * corners that runs to the bottom edge of the screen. The selected tab only
+ * changes colour; there is no raised pill or pop animation.
  *
  * @param {BottomTabBarProps} props
  */
@@ -27,10 +31,10 @@ export default function FloatingTabBar({ state, descriptors, emitter, navigateTo
           const options = descriptors[route.key]?.options ?? {};
           const preset = tabs[route.name] ?? {
             label: route.name,
-            active: /** @type {IoniconName} */ ('ellipse'),
-            inactive: /** @type {IoniconName} */ ('ellipse-outline'),
+            icon: /** @type {IoniconName} */ ('ellipse'),
           };
           const label = typeof options.title === 'string' ? options.title : preset.label;
+          const color = focused ? ACTIVE_COLOR : INACTIVE_COLOR;
 
           const onPress = () => {
             const event = emitter.emit({
@@ -56,14 +60,8 @@ export default function FloatingTabBar({ state, descriptors, emitter, navigateTo
               onPress={onPress}
               style={styles.item}
             >
-              <View style={[styles.itemInner, focused && styles.itemInnerActive]}>
-                <Ionicons
-                  color={focused ? '#15AD76' : '#94A1AA'}
-                  name={focused ? preset.active : preset.inactive}
-                  size={25}
-                />
-                <Text style={[styles.label, focused && styles.labelActive]}>{label}</Text>
-              </View>
+              <Ionicons color={color} name={preset.icon} size={26} />
+              <Text style={[styles.label, { color }]}>{label}</Text>
             </Pressable>
           );
         })}
@@ -84,41 +82,22 @@ const styles = StyleSheet.create({
     elevation: 14,
     flexDirection: 'row',
     paddingHorizontal: 10,
-    paddingTop: 8,
+    paddingTop: 10,
     shadowColor: '#0F3B31',
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.08,
     shadowRadius: 16,
   },
   item: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  itemInner: {
     alignItems: 'center',
-    borderRadius: 20,
+    flex: 1,
     gap: 3,
     justifyContent: 'center',
-    marginHorizontal: 3,
-    marginVertical: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 8,
-  },
-  itemInnerActive: {
-    backgroundColor: '#F4FBF8',
-    elevation: 3,
-    shadowColor: '#0F3B31',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
+    paddingHorizontal: 4,
+    paddingVertical: 6,
   },
   label: {
-    color: '#94A1AA',
-    fontSize: 12.5,
+    fontSize: 13,
     fontWeight: '600',
-  },
-  labelActive: {
-    color: '#15AD76',
-    fontWeight: '800',
   },
 });

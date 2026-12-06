@@ -139,12 +139,16 @@ For Expo Go, allow the exact development URL produced by
 `exp://<dev-host>:8081/--/sign-in?confirmed=1`. Use a development or release build
 for stable `skillbridge://` links.
 
-The email link returns to login. The app keeps the signup email/password in
-memory for up to 15 minutes, consumes them for one automatic password sign-in,
-and clears them on sign-in/sign-out. No password is stored on disk or in a URL.
-If the process restarts, the cache expires, or automatic login fails, enter the
-credentials manually. Supabase performs email verification before redirecting;
-the app never treats the redirect flag or URL tokens as proof of authentication.
+The email link returns to login. Supabase auth uses the PKCE flow, so the
+confirmation arrives as a `code` query parameter; the app exchanges it for a
+session and signs in without asking for the password again. Implicit-flow links
+(`#access_token=...`) are also accepted when a platform preserves the fragment,
+and an in-memory signup password is used as a last resort for 15 minutes after
+signup. The pending signup email is remembered so the form can prefill it. No
+password is stored on disk or in a URL. If everything expires or the exchange
+fails, the screen asks for the password. Supabase performs email verification
+before redirecting; the app never treats the `confirmed` flag alone as proof of
+authentication.
 
 Run the confirmation-cache regression tests with:
 

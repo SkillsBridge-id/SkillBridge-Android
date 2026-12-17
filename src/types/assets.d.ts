@@ -1,9 +1,10 @@
 declare module '*.otf' {
   const asset: number;
-  export default asset;
+  export = asset;
 }
 
 declare module '*.ttf' {
   const asset: number;
-  export default asset;
+  export = asset;
 }
+

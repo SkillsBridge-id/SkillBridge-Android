@@ -3,6 +3,14 @@ import { router, Stack, usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { ActivityIndicator, SafeAreaView, StyleSheet, Text, View, Button } from 'react-native';
 import { AuthProvider, useAuth } from '../auth/AuthContext';
+import { isMockMode } from '../mock/config';
+import { MockAuthProvider } from '../mock/MockAuthProvider';
+
+/**
+ * Prototype mode swaps in a filler-backed session so every protected screen
+ * renders without Supabase. Both providers publish the same AuthContext shape.
+ */
+const AppAuthProvider = isMockMode ? MockAuthProvider : AuthProvider;
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
@@ -16,9 +24,9 @@ export default function RootLayout() {
   }
 
   return (
-    <AuthProvider>
+    <AppAuthProvider>
       <AuthenticatedNavigator />
-    </AuthProvider>
+    </AppAuthProvider>
   );
 }
 

@@ -1,8 +1,40 @@
 import { apiRawRequest, apiRequest } from './client';
+import { isMockMode } from '../mock/config';
+import { mockSkillBridgeApi } from '../mock/skillbridge';
 
 /** @typedef {import('./schema/generated').components['schemas']} Schemas */
 
-export const skillBridgeApi = {
+/**
+ * Live SkillBridge backend client. Protected routes require a Supabase access
+ * token supplied through `configureApiAuth` in `./client`.
+ *
+ * @type {{
+ *   getHealth: (signal?: AbortSignal) => Promise<Schemas['HealthResponse']>,
+ *   getDatabaseHealth: (signal?: AbortSignal) => Promise<Schemas['DatabaseHealthResponse']>,
+ *   getMissions: (signal?: AbortSignal) => Promise<Schemas['MissionSummary'][]>,
+ *   getMission: (missionId: string, signal?: AbortSignal) => Promise<Schemas['MissionDetailResponse']['data']>,
+ *   getProgressionPolicy: (signal?: AbortSignal) => Promise<Schemas['ProgressionPolicyResponse']['data']>,
+ *   getProfile: (signal?: AbortSignal) => Promise<Schemas['Profile']>,
+ *   updateProfile: (profile: Schemas['UpdateProfileRequest'], signal?: AbortSignal) => Promise<Schemas['Profile']>,
+ *   getCareerGoals: (signal?: AbortSignal) => Promise<Schemas['CareerGoalsResponse']['data']>,
+ *   replaceCareerGoals: (goals: Schemas['ReplaceCareerGoalsRequest'], signal?: AbortSignal) => Promise<Schemas['CareerGoalsResponse']['data']>,
+ *   deleteCareerGoal: (goalId: string, signal?: AbortSignal) => Promise<{ id: string }>,
+ *   getLearningPreferences: (signal?: AbortSignal) => Promise<Schemas['LearningPreferencesResponse']['data']>,
+ *   updateLearningPreferences: (preferences: Schemas['LearningPreferences'], signal?: AbortSignal) => Promise<Schemas['LearningPreferencesResponse']['data']>,
+ *   getProgress: (signal?: AbortSignal) => Promise<Schemas['LearningProgressResponse']['data']>,
+ *   getActivity: (signal?: AbortSignal) => Promise<Schemas['DailyActivityHistoryResponse']['data']>,
+ *   getAchievements: (signal?: AbortSignal) => Promise<Schemas['AchievementsResponse']['data']>,
+ *   getDashboard: (signal?: AbortSignal) => Promise<Schemas['StudentDashboardResponse']['data']>,
+ *   getRecommendations: (signal?: AbortSignal) => Promise<Schemas['MissionRecommendationsResponse']['data']>,
+ *   createSubmission: (missionId: string, submission: Schemas['CreateSubmissionRequest'], signal?: AbortSignal) => Promise<Schemas['Submission']>,
+ *   getSubmissions: (signal?: AbortSignal) => Promise<Schemas['Submission'][]>,
+ *   getSubmission: (submissionId: string, signal?: AbortSignal) => Promise<Schemas['SubmissionDetailResponse']['data']>,
+ *   requestAssessment: (submissionId: string, signal?: AbortSignal) => Promise<Schemas['AssessmentRequestResponse']['data']>,
+ *   getAssessment: (submissionId: string, signal?: AbortSignal) => Promise<Schemas['AssessmentStatusResponse']['data']>,
+ * }}
+ */
+const liveSkillBridgeApi = {
+
   /** @param {AbortSignal} [signal] @returns {Promise<Schemas['HealthResponse']>} */
   getHealth: (signal) => apiRawRequest('/health', signal),
 
@@ -121,3 +153,13 @@ export const skillBridgeApi = {
       signal,
     }),
 };
+
+/**
+ * Single import point for every screen. In prototype mode this returns the
+ * filler-backed implementation from `src/mock/skillbridge.js`; otherwise it is
+ * the live backend client above.
+ *
+ * @type {typeof liveSkillBridgeApi}
+ */
+export const skillBridgeApi = isMockMode ? mockSkillBridgeApi : liveSkillBridgeApi;
+

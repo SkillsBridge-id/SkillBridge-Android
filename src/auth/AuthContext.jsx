@@ -24,7 +24,11 @@ import { isSupabaseConfigured, supabase } from './supabase';
  * }} AuthContextValue
  */
 
-const AuthContext = createContext(/** @type {AuthContextValue | null} */ (null));
+/**
+ * Exported so prototype mode can supply an equivalent provider from
+ * `src/mock/MockAuthProvider.jsx` (see src/mock/README.md).
+ */
+export const AuthContext = createContext(/** @type {AuthContextValue | null} */ (null));
 
 /** @param {{ children: React.ReactNode }} props */
 export function AuthProvider({ children }) {

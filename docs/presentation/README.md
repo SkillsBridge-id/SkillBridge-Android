@@ -37,3 +37,20 @@ This 16:9 stakeholder deck presents the current SkillBridge mobile experience us
 | Off-white | `#F7FAF8` |
 
 The `.pptx` contains all screenshots as embedded media, so it can be downloaded and presented without network access.
+
+## Slide gallery
+
+Each slide is also available as a presentation-ready **1920 × 1080 PNG**. Select any preview to open the full-resolution image.
+
+| | |
+| --- | --- |
+| [![Slide 1 — SkillBridge title](png/slide-01-title.png)](png/slide-01-title.png) | [![Slide 2 — The learner need](png/slide-02-learner-need.png)](png/slide-02-learner-need.png) |
+| **1 · SkillBridge** | **2 · The learner need** |
+| [![Slide 3 — Connected learning loop](png/slide-03-learning-loop.png)](png/slide-03-learning-loop.png) | [![Slide 4 — Home experience](png/slide-04-home.png)](png/slide-04-home.png) |
+| **3 · Connected learning loop** | **4 · Home** |
+| [![Slide 5 — Explore missions](png/slide-05-explore.png)](png/slide-05-explore.png) | [![Slide 6 — Practice journey](png/slide-06-practice.png)](png/slide-06-practice.png) |
+| **5 · Explore** | **6 · Practice** |
+| [![Slide 7 — Learner profile](png/slide-07-profile.png)](png/slide-07-profile.png) | [![Slide 8 — Experience system](png/slide-08-experience-system.png)](png/slide-08-experience-system.png) |
+| **7 · Profile** | **8 · Experience system** |
+| [![Slide 9 — Implementation architecture](png/slide-09-implementation.png)](png/slide-09-implementation.png) | [![Slide 10 — Next steps](png/slide-10-next-steps.png)](png/slide-10-next-steps.png) |
+| **9 · Implementation** | **10 · Next steps** |

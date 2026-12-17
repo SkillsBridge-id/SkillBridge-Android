@@ -4,6 +4,10 @@ SkillBridge is an AI-powered, gamified career-readiness platform for Indonesian 
 
 > **Learn by doing. Show what you can do.**
 
+## Product showcase
+
+See the [visual product documentation](docs/PRODUCT_SHOWCASE.md) for the complete learner journey, screen gallery, feature map, and implementation notes. A downloadable presentation is available in [`docs/presentation`](docs/presentation/README.md).
+
 ## Why SkillBridge?
 
 Students often need more than course completion or a certificate to prepare for work. They need opportunities to practise communication, problem solving, teamwork, professional conduct, and role-specific tasks—and to understand how their performance can improve.
@@ -164,6 +168,7 @@ node --test "tests/*.test.mjs"
 ├── src/app/            # Expo Router screens and tab routes
 ├── src/api/            # Typed backend client and pinned OpenAPI contract
 ├── src/components/     # Shared UI components
+├── docs/               # Product showcase, screenshots, and presentation
 ├── AGENTS.md           # Project instructions for agents
 ├── contribution.md     # Contribution and pull request guide
 ├── app.json            # Expo configuration
